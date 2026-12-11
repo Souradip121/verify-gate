@@ -1,0 +1,15 @@
+#!/bin/sh
+# verify-gate pre-push hook: runs the gate before every push and stops the push on FAIL.
+# Install:  cp hooks/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push
+# Git runs hooks from the repo root, so verify_gate.py and verify.json must live there.
+# Note: "git push --no-verify" skips this hook, so keep the same gate in CI too.
+
+for py in python3 python py; do
+  # Run a tiny script, not just "command -v": on Windows, python3 can be a Store stub.
+  if "$py" -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)" >/dev/null 2>&1; then
+    exec "$py" verify_gate.py
+  fi
+done
+
+echo "verify-gate: no Python 3.10+ found, so the gate did not run." >&2
+exit 1

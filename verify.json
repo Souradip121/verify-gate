@@ -1,0 +1,28 @@
+{
+  "_comment": "Starter config for verify-gate. Copy it next to verify_gate.py in your repo root and change the checks. Keys that start with _ are ignored.",
+  "base": null,
+  "checks": [
+    {"name": "unit tests", "run": "{python} -m unittest discover -s tests", "timeout": 600}
+  ],
+  "max_added_lines": 400,
+  "human_must_read": [
+    "**/auth/**", "**/*auth*.*", "**/*login*.*", "**/*permission*.*",
+    "**/payments/**", "**/*payment*.*", "**/billing/**", "**/*billing*.*",
+    "**/migrations/**", "**/*.sql",
+    "verify.json", "verify_gate.py", ".github/workflows/**", ".githooks/**"
+  ],
+  "human_must_read_lines": [
+    "(?i)\\bdrop\\s+(table|column|database|schema)\\b",
+    "(?i)\\bdelete\\s+from\\b",
+    "(?i)\\btruncate\\s+table\\b",
+    "\\brm\\s+-[a-zA-Z]*r[a-zA-Z]*f|\\brm\\s+-[a-zA-Z]*f[a-zA-Z]*r",
+    "\\bshutil\\.rmtree\\("
+  ],
+  "_scan_ignore": "The last three entries are for verify-gate's own repo: its rules, tests and demo files are full of fake work on purpose. Drop them in yours.",
+  "scan_ignore": ["**/*.md", "**/*.rst", "**/*.txt", "**/*.diff", "**/*.patch", "verify.json",
+                  "verify_gate.py", "tests/test_verify_gate.py", "examples/**"],
+  "fake_patterns": [
+    {"id": "placeholder-data", "pattern": "(?i)lorem ipsum|dummy_?data|fake_?response", "files": "source", "severity": "human"}
+  ],
+  "rules": {}
+}

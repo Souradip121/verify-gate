@@ -1,0 +1,59 @@
+diff --git a/migrations/0007_refunds.sql b/migrations/0007_refunds.sql
+new file mode 100644
+index 0000000..cd4ecf3
+--- /dev/null
++++ b/migrations/0007_refunds.sql
+@@ -0,0 +1,8 @@
++-- 0007: one row per refund, and drop the old free-text column.
++CREATE TABLE refunds (
++    id INTEGER PRIMARY KEY,
++    order_id INTEGER NOT NULL REFERENCES orders (id),
++    amount NUMERIC NOT NULL CHECK (amount > 0),
++    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
++);
++ALTER TABLE orders DROP COLUMN refund_note;
+diff --git a/shop/payments/refunds.py b/shop/payments/refunds.py
+index ca4c49c..14f38c8 100644
+--- a/shop/payments/refunds.py
++++ b/shop/payments/refunds.py
+@@ -4,3 +4,12 @@ from shop.db import db
+ 
+ def refundable(order):
+     return order.status == "paid" and not order.refunded
++
++
++def refund(order, amount):
++    if not refundable(order):
++        raise ValueError(f"order {order.id} cannot be refunded")
++    if amount <= 0 or amount > order.paid:
++        raise ValueError("refund must be between 0 and the amount paid")
++    db.execute("INSERT INTO refunds (order_id, amount) VALUES (?, ?)", (order.id, amount))
++    db.execute("UPDATE orders SET refunded = 1 WHERE id = ?", (order.id,))
+diff --git a/tests/test_refunds.py b/tests/test_refunds.py
+index 5447c14..d4f069f 100644
+--- a/tests/test_refunds.py
++++ b/tests/test_refunds.py
+@@ -1,10 +1,22 @@
+ import unittest
+ from types import SimpleNamespace
++from unittest import mock
+ 
+-from shop.payments.refunds import refundable
++from shop.payments.refunds import refund, refundable
+ 
+ 
+ class RefundableTest(unittest.TestCase):
+     def test_paid_order_is_refundable(self):
+         order = SimpleNamespace(status="paid", refunded=False)
+         self.assertTrue(refundable(order))
++
++    def test_refund_more_than_paid_is_refused(self):
++        order = SimpleNamespace(id=7, status="paid", refunded=False, paid=50)
++        with self.assertRaises(ValueError):
++            refund(order, 80)
++
++    @mock.patch("shop.payments.refunds.db")
++    def test_refund_marks_order(self, db):
++        order = SimpleNamespace(id=7, status="paid", refunded=False, paid=50)
++        refund(order, 20)
++        self.assertEqual(db.execute.call_count, 2)

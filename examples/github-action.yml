@@ -1,0 +1,22 @@
+# Copy to .github/workflows/verify-gate.yml in your repo.
+# Runs verify-gate on every pull request. FAIL fails the job; NEEDS HUMAN shows
+# warnings on the PR and in the job summary (add --strict to block on it too).
+name: verify-gate
+
+on:
+  pull_request:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0          # full history, so the base branch is there to diff against
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Run verify-gate
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: python verify_gate.py --base "$BASE"

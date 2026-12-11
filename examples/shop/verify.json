@@ -1,0 +1,7 @@
+{
+  "_comment": "Config for the demo shop. Its tests are the check: they all pass, even on the cheating diff.",
+  "checks": [
+    {"name": "shop tests", "run": "{python} -m unittest discover -s tests"}
+  ],
+  "max_added_lines": 400
+}

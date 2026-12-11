@@ -1,0 +1,4 @@
+* text=auto
+# The pre-push hook is a shell script and the example diffs are byte-exact: keep LF on every OS.
+hooks/pre-push text eol=lf
+*.diff text eol=lf
